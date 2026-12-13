@@ -28,6 +28,7 @@ The plugin talks to `gh` in the selected Git repository: the repository of the f
 - Rename a layer's branch from its context menu, stashing uncommitted changes around the re-initialization like a rebase, while the other layers and their pull requests stay as they are
 - Rebase the stack (`gh stack rebase`, with `--upstack`, `--downstack`, `--no-trunk`), plus continue, abort, or cancel a running rebase
 - Rebase from a specific layer upward by right-clicking it in the stack list
+- Open the Git log filtered to a layer by right-clicking it in the stack list
 - Optionally stash uncommitted changes and untracked files around a rebase or branch rename and restore them on success or when a cancelled rebase is rolled back (Settings | Tools | GH Stack: ask / always / never)
 - Prompt to enable `git rerere` before a stack is initialized or rebased, so repeated conflict resolutions are reused
 - Switch among locally tracked stacks from the **All stacks** column beside the current stack (reads `<git-common-dir>/gh-stack`, then `gh stack checkout`)

@@ -16,6 +16,7 @@
             <li>Initialize a new stack</li>
             <li>Rebase the stack (whole, upstack, downstack, or without trunk), then continue, abort, or cancel a running rebase</li>
             <li>Rebase from any layer upward by right-clicking it in the stack list</li>
+            <li>Open the Git log filtered to a layer by right-clicking it in the stack list</li>
             <li>Optionally stash uncommitted changes and untracked files around a rebase (ask / always / never)</li>
             <li>Prompt to enable <code>git rerere</code> before initializing or rebasing a stack, so repeated conflict resolutions are reused</li>
             <li>Switch between locally tracked stacks from the <b>All stacks</b> column beside the current stack</li>

@@ -409,6 +409,21 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
                 e.presentation.isEnabled = checkoutTargetFor(selectedLayer()) != null
             }
         })
+        group.add(object : TooltipAction(
+            GhStackBundle.message("panel.show.commits"),
+            GhStackBundle.message("panel.show.commits.description"),
+            icon = AllIcons.Vcs.History,
+        ) {
+            override fun actionPerformed(e: AnActionEvent) {
+                val layer = selectedLayer() ?: return
+                openBranchLog(project, ghstack.selectedRepository()?.root, layer.name)
+            }
+
+            override fun getActionUpdateThread() = ActionUpdateThread.EDT
+            override fun update(e: AnActionEvent) {
+                e.presentation.isEnabled = selectedLayer() != null
+            }
+        })
         group.addSeparator()
         group.add(object : TooltipAction(
             GhStackBundle.message("panel.rebase.from.here"),
