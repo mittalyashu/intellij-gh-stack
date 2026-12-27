@@ -119,7 +119,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
     private var highlightBranch: String? = null
 
     private lateinit var actionToolbar: ActionToolbar
-    private lateinit var rebaseToolbar: ActionToolbar
+    private lateinit var currentStackToolbar: ActionToolbar
     private val copyBranchNameAction = object : TooltipAction(
         GhStackBundle.message("panel.copy.branch"),
         GhStackBundle.message("panel.copy.branch.description"),
@@ -136,8 +136,8 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
         actionToolbar = ActionManager.getInstance()
             .createActionToolbar(ActionPlaces.TOOLBAR, createActions(), true)
         actionToolbar.targetComponent = this
-        rebaseToolbar = ActionManager.getInstance()
-            .createActionToolbar(ActionPlaces.TOOLBAR, createRebaseToolbarActions(), true)
+        currentStackToolbar = ActionManager.getInstance()
+            .createActionToolbar(ActionPlaces.TOOLBAR, createCurrentStackToolbarActions(), true)
             .apply { targetComponent = this@GhStackPanel }
 
         add(JPanel(BorderLayout()).apply {
@@ -189,7 +189,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
             GhStackService.REBASE_STATE_CHANGED,
             RebaseStateListener {
                 ApplicationManager.getApplication().invokeLater({
-                    if (!disposed) rebaseToolbar.updateActionsAsync()
+                    if (!disposed) currentStackToolbar.updateActionsAsync()
                 }, ModalityState.any())
             },
         )
@@ -205,7 +205,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
             add(JBLabel(GhStackBundle.message("panel.current.stack.title")).apply {
                 border = JBUI.Borders.empty(4, 8, 4, 4)
             }, BorderLayout.WEST)
-            add(rebaseToolbar.component, BorderLayout.CENTER)
+            add(currentStackToolbar.component, BorderLayout.CENTER)
         }, BorderLayout.NORTH)
         add(JBScrollPane(list), BorderLayout.CENTER)
         add(status, BorderLayout.SOUTH)
@@ -388,7 +388,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
         highlightNewBranch(result)
         actionToolbar.updateActionsAsync()
         // The Current stack header owns the paused-rebase actions, so their visibility follows the same refresh.
-        rebaseToolbar.updateActionsAsync()
+        currentStackToolbar.updateActionsAsync()
     }
 
     /** Selects the branch just created by an init, so the new stack stands out after the refresh. */
@@ -491,15 +491,6 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
             override fun getActionUpdateThread() = ActionUpdateThread.EDT
         })
         group.add(object : TooltipAction(
-            GhStackBundle.message("panel.add.branch"),
-            GhStackBundle.message("panel.add.branch.description"),
-            GhStackBundle.message("panel.add.branch.command"),
-            AllIcons.General.Add,
-        ) {
-            override fun actionPerformed(e: AnActionEvent) = addBranch()
-            override fun getActionUpdateThread() = ActionUpdateThread.EDT
-        })
-        group.add(object : TooltipAction(
             GhStackBundle.message("panel.init.stack"),
             GhStackBundle.message("panel.init.stack.description"),
             GhStackBundle.message("panel.init.stack.command"),
@@ -512,15 +503,26 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
     }
 
     /**
-     * The rebase group wrapped in a parent group, followed by the actions for a rebase paused on a conflict. A
-     * toolbar flattens its root group into separate buttons, so the wrapper is what keeps the rebase variants
-     * behind a single dropdown button while continue and abort stay next to it.
+     * Add branch first, then the rebase group wrapped in a parent group, followed by the actions for a rebase
+     * paused on a conflict. A toolbar flattens its root group into separate buttons, so the wrapper is what keeps
+     * the rebase variants behind a single dropdown button while continue and abort stay next to it.
      */
-    private fun createRebaseToolbarActions(): DefaultActionGroup = DefaultActionGroup().apply {
+    private fun createCurrentStackToolbarActions(): DefaultActionGroup = DefaultActionGroup().apply {
+        add(createAddBranchAction())
         add(createRebaseGroup())
         add(createRebaseCancelAction())
         add(createRebaseContinueAction())
         add(createRebaseAbortAction())
+    }
+
+    private fun createAddBranchAction() = object : TooltipAction(
+        GhStackBundle.message("panel.add.branch"),
+        GhStackBundle.message("panel.add.branch.description"),
+        GhStackBundle.message("panel.add.branch.command"),
+        AllIcons.General.Add,
+    ) {
+        override fun actionPerformed(e: AnActionEvent) = addBranch()
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
     private fun createRebaseCancelAction() = object : TooltipAction(
@@ -532,7 +534,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
         override fun actionPerformed(e: AnActionEvent) {
             ghstack.cancelRebase()
             // Disable this action immediately; the rebase clears it from the service once its cleanup is done.
-            rebaseToolbar.updateActionsAsync()
+            currentStackToolbar.updateActionsAsync()
         }
 
         override fun getActionUpdateThread() = ActionUpdateThread.BGT
@@ -907,7 +909,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
                         if (!disposed) {
                             repositoryCombo.isEnabled = runningTasks == 0
                             allStacksPanel.setBusy(runningTasks > 0)
-                            rebaseToolbar.updateActionsAsync()
+                            currentStackToolbar.updateActionsAsync()
                         }
                     }, ModalityState.any())
                 }

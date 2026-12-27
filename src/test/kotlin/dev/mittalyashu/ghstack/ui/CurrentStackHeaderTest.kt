@@ -48,6 +48,7 @@ class CurrentStackHeaderTest : BasePlatformTestCase() {
         val labels = headerToolbar.actionGroup.getChildren(null).map { it.templatePresentation.text }
         assertEquals(
             listOf(
+                GhStackBundle.message("panel.add.branch"),
                 GhStackBundle.message("panel.rebase"),
                 GhStackBundle.message("panel.rebase.cancel"),
                 GhStackBundle.message("panel.rebase.continue"),
@@ -77,18 +78,64 @@ class CurrentStackHeaderTest : BasePlatformTestCase() {
         )
     }
 
+    fun testAddBranchSitsInTheCurrentStackHeader() {
+        val panel = GhStackPanel(project)
+        Disposer.register(testRootDisposable, panel)
+
+        val title = findComponent(panel) {
+            it is JBLabel && it.text == GhStackBundle.message("panel.current.stack.title")
+        }
+        assertNotNull("The current stack title is missing", title)
+
+        val addToolbars = toolbarsWithAction(panel, GhStackBundle.message("panel.add.branch"))
+        assertEquals("The add branch action should appear exactly once", 1, addToolbars.size)
+        assertTrue(
+            "The add branch action should sit in the current stack header",
+            isDescendant(title!!.parent, addToolbars.single().component),
+        )
+    }
+
+    fun testAddBranchLeavesThePanelToolbar() {
+        val panel = GhStackPanel(project)
+        Disposer.register(testRootDisposable, panel)
+
+        val panelToolbar = toolbars(panel).single { toolbar ->
+            toolbar.actionGroup.getChildren(null).any {
+                it.templatePresentation.text == GhStackBundle.message("panel.refresh")
+            }
+        }
+        val labels = panelToolbar.actionGroup.getChildren(null).map { it.templatePresentation.text }
+        assertFalse(
+            "Add branch should only appear in the current stack header",
+            labels.contains(GhStackBundle.message("panel.add.branch")),
+        )
+        assertEquals(
+            listOf(
+                GhStackBundle.message("panel.refresh"),
+                GhStackBundle.message("panel.init.stack"),
+            ),
+            labels,
+        )
+    }
+
     fun testRebaseVariantsStayInASingleDropdown() {
         val panel = GhStackPanel(project)
         Disposer.register(testRootDisposable, panel)
 
         val children = rebaseToolbars(panel).single().actionGroup.getChildren(null)
-        assertEquals("The header should show four buttons", 4, children.size)
-        val rebaseGroup = children.first() as? DefaultActionGroup
+        assertEquals("The header should show five buttons", 5, children.size)
+        val rebaseGroup = children[1] as? DefaultActionGroup
         assertNotNull("The rebase action should be a dropdown group", rebaseGroup)
         assertEquals(GhStackBundle.message("panel.rebase"), rebaseGroup!!.templatePresentation.text)
         assertTrue("The rebase group should open as a popup", rebaseGroup.isPopup)
         assertEquals("Every rebase variant should stay in the dropdown", 4, rebaseGroup.getChildren(null).size)
     }
+
+    /** Toolbars whose root group contains an action with [text]. */
+    private fun toolbarsWithAction(root: Component, text: String): List<ActionToolbar> =
+        toolbars(root).filter { toolbar ->
+            toolbar.actionGroup.getChildren(null).any { it.templatePresentation.text == text }
+        }
 
     /** Toolbars whose root group wraps the "Rebase stack" group, i.e. the one that shows it as a dropdown. */
     private fun rebaseToolbars(root: Component): List<ActionToolbar> {
