@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Show each `gh` command in the **Console** tab as soon as it starts, so a cancelled rebase and its cleanup remain visible even after the process is killed
 - Keep the **Rename branch** dialog's command preview steady while typing: it updates without re-wrapping the description or resizing on every keystroke
 - Stop using the deprecated `Disposer.isDisposed` API in the **Stack** and **Console** panels
+- Show the **Show commits** warning through the plugin's own notification group instead of an internal VCS Log API, so plugin verification passes on newer IDEs
 
 ## [0.1.0]
 
