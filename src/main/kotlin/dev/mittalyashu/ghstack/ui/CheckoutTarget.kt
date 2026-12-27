@@ -1,19 +1,34 @@
 package com.github.mittalyashu.ghstack.ui
 
 import com.github.mittalyashu.ghstack.GhStackBundle
-import com.github.mittalyashu.ghstack.model.StackLayer
+
+/** What the "Checkout" action runs for the selected row. */
+internal sealed interface CheckoutTarget {
+    /** Check out a stack layer with `gh stack checkout <branch>`. */
+    data class Branch(val name: String) : CheckoutTarget
+
+    /** Check out the stack's trunk with `gh stack trunk`. */
+    data object Trunk : CheckoutTarget
+}
 
 /**
- * The branch to check out for the selected row, or null when there is nothing to check out.
- * The current layer is excluded, matching the native Git panel where "Check out" is disabled on the checked-out branch.
+ * The checkout action for the selected row, or null when there is nothing to check out.
+ * The current branch is excluded, matching the native Git panel where "Check out" is disabled on the checked-out branch.
  */
-internal fun checkoutTargetFor(layer: StackLayer?): String? =
-    layer?.takeIf { !it.isCurrent }?.name
+internal fun checkoutTargetFor(row: StackRow?, currentBranch: String?): CheckoutTarget? = when (row) {
+    null -> null
+    is StackRow.Trunk -> CheckoutTarget.Trunk.takeIf { currentBranch != row.branchName }
+    is StackRow.Layer -> row.layer.takeIf { !it.isCurrent }?.name?.let(CheckoutTarget::Branch)
+}
 
-/** What the selected layer's "Checkout" action does, or null when there is nothing to check out. */
-internal fun checkoutDescriptionFor(layer: StackLayer?): String? =
-    checkoutTargetFor(layer)?.let { GhStackBundle.message("panel.checkout.description") }
+/** What the selected row's "Checkout" action does, or null when there is nothing to check out. */
+internal fun checkoutDescriptionFor(target: CheckoutTarget?): String? =
+    target?.let { GhStackBundle.message("panel.checkout.description") }
 
-/** The `gh stack checkout` command the selected layer's "Checkout" action runs, or null when there is nothing to check out. */
-internal fun checkoutCommandFor(layer: StackLayer?): String? =
-    checkoutTargetFor(layer)?.let { GhStackBundle.message("panel.checkout.command", it) }
+/** The `gh stack` command the selected row's "Checkout" action runs, or null when there is nothing to check out. */
+internal fun checkoutCommandFor(target: CheckoutTarget?): String? =
+    when (target) {
+        null -> null
+        CheckoutTarget.Trunk -> GhStackBundle.message("panel.checkout.trunk.command")
+        is CheckoutTarget.Branch -> GhStackBundle.message("panel.checkout.command", target.name)
+    }

@@ -396,16 +396,17 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
 
     private fun createPopupGroup(): DefaultActionGroup {
         val group = DefaultActionGroup()
+        val checkoutTarget = selectedCheckoutTarget()
         group.add(object : TooltipAction(
             GhStackBundle.message("panel.checkout"),
-            checkoutDescriptionFor(selectedLayer()),
-            checkoutCommandFor(selectedLayer()),
+            checkoutDescriptionFor(checkoutTarget),
+            checkoutCommandFor(checkoutTarget),
             AllIcons.Actions.CheckOut,
         ) {
             override fun actionPerformed(e: AnActionEvent) = checkoutSelected()
             override fun getActionUpdateThread() = ActionUpdateThread.EDT
             override fun update(e: AnActionEvent) {
-                e.presentation.isEnabled = checkoutTargetFor(selectedLayer()) != null
+                e.presentation.isEnabled = selectedCheckoutTarget() != null
             }
         })
         group.add(object : TooltipAction(
@@ -578,9 +579,12 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
         }
     }
 
-    private fun selectedLayer(): StackLayer? {
-        return (list.selectedValue as? StackRow.Layer)?.layer
-    }
+    private fun selectedRow(): StackRow? = list.selectedValue as? StackRow
+
+    private fun selectedLayer(): StackLayer? = (selectedRow() as? StackRow.Layer)?.layer
+
+    private fun selectedCheckoutTarget(): CheckoutTarget? =
+        checkoutTargetFor(selectedRow(), currentView?.currentBranch)
 
     private fun showLayerPopup(comp: Component, x: Int, y: Int) {
         val popup = ActionManager.getInstance().createActionPopupMenu(ActionPlaces.POPUP, createPopupGroup())
@@ -606,9 +610,12 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
     }
 
     private fun checkoutSelected() {
-        val target = checkoutTargetFor(selectedLayer()) ?: return
+        val target = selectedCheckoutTarget() ?: return
         runGh(GhStackBundle.message("progress.checkout")) {
-            ghstack.checkout(target)
+            when (target) {
+                is CheckoutTarget.Branch -> ghstack.checkout(target.name)
+                CheckoutTarget.Trunk -> ghstack.checkoutTrunk()
+            }
         }
     }
 

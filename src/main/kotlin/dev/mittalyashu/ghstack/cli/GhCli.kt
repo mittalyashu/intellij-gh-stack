@@ -40,6 +40,8 @@ class GhCli(
 
     fun checkout(target: String): GhResult = run(MUTATION_TIMEOUT_MS, "stack", "checkout", target)
 
+    fun checkoutTrunk(): GhResult = run(MUTATION_TIMEOUT_MS, "stack", "trunk")
+
     fun init(branchName: String): GhResult = init(listOf(branchName))
 
     /** Initializes a stack from [branches] (bottom to top), optionally on [base] instead of the default trunk. */
