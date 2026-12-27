@@ -86,8 +86,8 @@ plugin puts that view and those actions in the IDE.
 
 ### Move around, grow the stack
 
-- **Check out any layer** in one click (`gh stack checkout <branch>`) instead
-  of remembering names and typing them.
+- **Check out any layer or the trunk** in one click (`gh stack checkout
+  <branch>` or `gh stack trunk`) instead of remembering names and typing them.
 - **Start a new stack** from the current branch, or **add a branch on top**
   of the stack when your next layer is ready.
 - **Rename a layer's branch** from its context menu. The dialog shows the
@@ -148,6 +148,7 @@ plugin puts that view and those actions in the IDE.
 | Initialize a stack | `gh stack init <branch>` |
 | Add a branch on top | `gh stack add <branch>` |
 | Check out a layer / switch stack | `gh stack checkout <branch>` |
+| Check out the trunk | `gh stack trunk` |
 | Rebase the whole stack | `gh stack rebase` |
 | Rebase current branch to top | `gh stack rebase --upstack` |
 | Rebase trunk to current branch | `gh stack rebase --downstack` |
