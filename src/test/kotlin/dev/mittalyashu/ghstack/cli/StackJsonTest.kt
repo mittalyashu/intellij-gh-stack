@@ -98,6 +98,36 @@ class StackJsonTest {
         assertEquals(9, view.branches[2].pr?.number)
     }
 
+    @Test
+    fun viewWithNullOrNonArrayBranchesYieldsEmptyList() {
+        assertTrue(StackJson.parseView("""{ "trunk": "main", "branches": null }""").branches.isEmpty())
+        assertTrue(StackJson.parseView("""{ "trunk": "main", "branches": { "name": "api" } }""").branches.isEmpty())
+        assertTrue(StackJson.parseView("""{ "trunk": "main", "branches": "api" }""").branches.isEmpty())
+    }
+
+    @Test
+    fun trackedFileWithNullOrNonArrayStacksYieldsEmptyList() {
+        assertTrue(StackJson.parseTrackedFile("""{ "stacks": null }""").stacks.isEmpty())
+        assertTrue(StackJson.parseTrackedFile("""{ "stacks": { "id": "S_1" } }""").stacks.isEmpty())
+    }
+
+    @Test
+    fun trackedStackWithNullOrNonArrayBranchesYieldsEmptyBranches() {
+        val json = """
+            {
+              "stacks": [
+                { "trunk": { "branch": "main" }, "branches": null },
+                { "trunk": "dev", "branches": { "branch": "api" } }
+              ]
+            }
+        """.trimIndent()
+
+        val tracked = StackJson.parseTrackedFile(json)
+        assertEquals(2, tracked.stacks.size)
+        assertTrue(tracked.stacks[0].branches.isEmpty())
+        assertTrue(tracked.stacks[1].branches.isEmpty())
+    }
+
     @Test(expected = IllegalStateException::class)
     fun viewRootMustBeAnObject() {
         StackJson.parseView("[]")
