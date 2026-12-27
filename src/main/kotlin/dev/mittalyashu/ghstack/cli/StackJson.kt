@@ -14,7 +14,7 @@ object StackJson {
     fun parseView(json: String): StackView {
         val root = JsonParser.parseString(json).asObjectOrNull()
             ?: error("gh stack view --json did not return an object")
-        val branches = root.getAsJsonArray("branches")?.mapNotNull { parseViewBranch(it) }.orEmpty()
+        val branches = root.arrayOrNull("branches")?.mapNotNull { parseViewBranch(it) }.orEmpty()
         return StackView(
             trunk = root.string("trunk").orEmpty(),
             currentBranch = root.string("currentBranch").orEmpty(),
@@ -25,7 +25,7 @@ object StackJson {
     fun parseTrackedFile(json: String): TrackedStacks {
         val root = JsonParser.parseString(json).asObjectOrNull()
             ?: error("<common-dir>/gh-stack is not a JSON object")
-        val stacks = root.getAsJsonArray("stacks")?.mapNotNull { parseTrackedStack(it) }.orEmpty()
+        val stacks = root.arrayOrNull("stacks")?.mapNotNull { parseTrackedStack(it) }.orEmpty()
         return TrackedStacks(
             repository = root.string("repository"),
             stacks = stacks,
@@ -53,7 +53,7 @@ object StackJson {
         val trunk = obj.get("trunk")?.let { trunkEl ->
             trunkEl.asObjectOrNull()?.string("branch") ?: trunkEl.takeIf { it.isJsonPrimitive }?.asString
         } ?: return null
-        val branches = obj.getAsJsonArray("branches")?.mapNotNull { branchEl ->
+        val branches = obj.arrayOrNull("branches")?.mapNotNull { branchEl ->
             branchEl.asObjectOrNull()?.string("branch") ?: branchEl.takeIf { it.isJsonPrimitive }?.asString
         }.orEmpty()
         return TrackedStack(
@@ -96,7 +96,5 @@ private fun JsonObject.int(name: String): Int? {
     return runCatching { value.asInt }.getOrNull()
 }
 
-private fun JsonObject.getAsJsonArray(name: String): JsonArray? {
-    val value = get(name) ?: return null
-    return value.takeIf { it.isJsonArray }?.asJsonArray
-}
+private fun JsonObject.arrayOrNull(name: String): JsonArray? =
+    get(name)?.takeIf { it.isJsonArray }?.asJsonArray
