@@ -77,6 +77,9 @@ plugin puts that view and those actions in the IDE.
   needs-rebase status.
 - **Copy a branch name** with `Ctrl/Command+C` straight from the stack list —
   handy for pasting into a terminal or a PR comment.
+- **Show commits** from a layer's context menu opens a new Git Log tab
+  filtered to that layer's branch, leaving the existing Log tab's filters
+  untouched.
 - **Clear next steps, not cryptic errors.** If `gh` is missing, the
   `gh stack` extension isn't installed, or the current branch isn't in a
   stack, the panel says so and tells you the command to fix it.
