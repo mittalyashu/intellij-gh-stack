@@ -8,38 +8,50 @@ import org.junit.Test
 class CheckoutTargetTest {
     @Test
     fun nonCurrentLayerIsCheckoutTarget() {
-        assertEquals("feature-b", checkoutTargetFor(StackLayer(name = "feature-b")))
+        assertEquals(
+            CheckoutTarget.Branch("feature-b"),
+            checkoutTargetFor(StackRow.Layer(StackLayer(name = "feature-b")), "feature-a"),
+        )
     }
 
     @Test
     fun currentLayerHasNoTarget() {
-        assertNull(checkoutTargetFor(StackLayer(name = "feature-b", isCurrent = true)))
+        assertNull(checkoutTargetFor(StackRow.Layer(StackLayer(name = "feature-b", isCurrent = true)), "feature-b"))
+    }
+
+    @Test
+    fun trunkRowChecksOutTheTrunk() {
+        assertEquals(CheckoutTarget.Trunk, checkoutTargetFor(StackRow.Trunk("main"), "feature-b"))
+    }
+
+    @Test
+    fun currentTrunkHasNoTarget() {
+        assertNull(checkoutTargetFor(StackRow.Trunk("main"), "main"))
     }
 
     @Test
     fun nothingSelectedHasNoTarget() {
-        assertNull(checkoutTargetFor(null))
+        assertNull(checkoutTargetFor(null, "feature-b"))
     }
 
     @Test
-    fun nonCurrentLayerDescriptionShowsWhatItDoes() {
-        assertEquals("Check out this branch.", checkoutDescriptionFor(StackLayer(name = "feature-b")))
+    fun branchTargetDescriptionShowsWhatItDoes() {
+        assertEquals("Check out this branch.", checkoutDescriptionFor(CheckoutTarget.Branch("feature-b")))
     }
 
     @Test
-    fun nonCurrentLayerCommandShowsTheCommand() {
-        assertEquals("gh stack checkout feature-b", checkoutCommandFor(StackLayer(name = "feature-b")))
+    fun branchTargetCommandShowsTheCommand() {
+        assertEquals("gh stack checkout feature-b", checkoutCommandFor(CheckoutTarget.Branch("feature-b")))
     }
 
     @Test
-    fun currentLayerHasNoDescriptionOrCommand() {
-        val layer = StackLayer(name = "feature-b", isCurrent = true)
-        assertNull(checkoutDescriptionFor(layer))
-        assertNull(checkoutCommandFor(layer))
+    fun trunkTargetCommandUsesTheTrunkCommand() {
+        assertEquals("gh stack trunk", checkoutCommandFor(CheckoutTarget.Trunk))
+        assertEquals("Check out this branch.", checkoutDescriptionFor(CheckoutTarget.Trunk))
     }
 
     @Test
-    fun nothingSelectedHasNoDescriptionOrCommand() {
+    fun noTargetHasNoDescriptionOrCommand() {
         assertNull(checkoutDescriptionFor(null))
         assertNull(checkoutCommandFor(null))
     }

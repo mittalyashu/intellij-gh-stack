@@ -432,6 +432,8 @@ class GhStackService(private val project: Project) {
 
     fun checkout(target: String): GhResult = requireCli().checkout(target)
 
+    fun checkoutTrunk(): GhResult = requireCli().checkoutTrunk()
+
     fun initStack(branchName: String): GhResult = requireCli().init(branchName)
 
     fun rebase(vararg flags: String): GhResult = requireCli().rebase(*flags)

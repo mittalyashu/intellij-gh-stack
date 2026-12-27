@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Enable the **Checkout** action on the trunk row of the current stack's context menu, running `gh stack trunk` instead of `gh stack checkout <trunk>`
 - Show each `gh` command in the **Console** tab as soon as it starts, so a cancelled rebase and its cleanup remain visible even after the process is killed
 - Keep the **Rename branch** dialog's command preview steady while typing: it updates without re-wrapping the description or resizing on every keystroke
 - Stop using the deprecated `Disposer.isDisposed` API in the **Stack** and **Console** panels
