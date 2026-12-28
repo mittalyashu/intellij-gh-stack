@@ -281,6 +281,44 @@ class GhStackService(private val project: Project) {
     }
 
     /**
+     * Removes [stack] from local tracking only (`gh stack unstack --local`), leaving GitHub untouched. Must not
+     * run on the EDT.
+     */
+    fun unstackTrackedStack(stack: TrackedStack): GhResult {
+        val number = stack.number
+        if (number != null && number > 0) {
+            return requireCli().unstackLocal(number)
+        }
+        val repository = selectedRepository()
+            ?: return failure(GhStackBundle.message("prune.error.no.repository"))
+        return when (val plan = unstackPlan(stack, git.currentBranchName(repository), git.localBranchNames(repository))) {
+            is UnstackPlan.ByNumber -> requireCli().unstackLocal(plan.number)
+            UnstackPlan.CurrentBranch -> requireCli().unstackLocal()
+            UnstackPlan.Dangling -> pruneUnnumberedStack(stack)
+            UnstackPlan.NoBranch -> failure(GhStackBundle.message("unstack.error.no.branch"))
+            UnstackPlan.DetachedHead -> failure(GhStackBundle.message("prune.error.detached"))
+            is UnstackPlan.CheckoutBranch -> {
+                if (!git.checkoutBranch(repository, plan.branch)) {
+                    return failure(GhStackBundle.message("unstack.error.checkout", plan.branch))
+                }
+                var result: GhResult? = null
+                var cleanupError: String? = null
+                try {
+                    result = requireCli().unstackLocal()
+                } finally {
+                    if (git.currentBranchName(repository) != plan.restoreTo &&
+                        !git.checkoutBranch(repository, plan.restoreTo)
+                    ) {
+                        cleanupError = GhStackBundle.message("unstack.error.restore", plan.restoreTo)
+                    }
+                }
+                cleanupError?.let { return failure(it) }
+                result ?: failure(GhStackBundle.message("prune.error.unknown"))
+            }
+        }
+    }
+
+    /**
      * Renames [oldName] to [newName] and re-initializes the stack locally with the renamed branch.
      *
      * `gh stack modify` is TUI-only, so the supported restructure is unstack then init. GitHub is not touched:
