@@ -9,7 +9,7 @@ internal sealed class StackRow {
 
     data class Trunk(override val branchName: String) : StackRow()
 
-    data class Layer(val layer: StackLayer) : StackRow() {
+    data class Layer(val layer: StackLayer, val deleted: Boolean = false) : StackRow() {
         override val branchName: String get() = layer.name
     }
 }
@@ -19,9 +19,14 @@ internal sealed class StackRow {
  *
  * Rows are ordered top-to-bottom with the top branch at the top and the trunk branch at the bottom.
  */
-internal fun stackRows(view: StackView): List<StackRow> = buildList {
+internal fun stackRows(view: StackView, localBranchNames: Set<String> = emptySet()): List<StackRow> = buildList {
     for (layer in view.branches.asReversed()) {
-        add(StackRow.Layer(layer))
+        add(
+            StackRow.Layer(
+                layer = layer,
+                deleted = localBranchNames.isNotEmpty() && layer.name !in localBranchNames,
+            ),
+        )
     }
     add(StackRow.Trunk(view.trunk))
 }
