@@ -114,6 +114,9 @@ plugin puts that view and those actions in the IDE.
   stack, one click to switch (`gh stack checkout`).
 - **Prune a dangling stack** whose branches are all gone — removes only the
   local tracking metadata; nothing is deleted on GitHub.
+- **Unstack a stack** from the **All stacks** context menu — removes its
+  local tracking metadata only; its branches and pull requests stay on
+  GitHub, and `gh stack init` can re-add it later.
 - **Follows your editor, or pin it.** By default the panel tracks the repo of
   the file you have open (and stays put when a file is outside every Git
   root). Pin it to the project repository or a submodule whenever a
@@ -158,6 +161,7 @@ plugin puts that view and those actions in the IDE.
 | Cancel a running rebase | cleanup runs `gh stack rebase --abort`, restores changed branches and any stash |
 | Rename a layer's branch | unstack locally, rename with `git`, re-initialize with `gh stack init` — the exact commands are previewed in the dialog first |
 | Prune a dangling local stack | `gh stack unstack <stack> --local` |
+| Unstack a stack | `gh stack unstack <stack> --local` |
 
 Around rebases and renames the plugin can also `git stash` your uncommitted
 changes (including untracked files) and restore them afterwards, and prompt
