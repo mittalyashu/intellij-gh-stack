@@ -100,6 +100,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
     private val allStacksPanel = AllStacksPanel(
         onSwitch = { switchToStack(it) },
         onPrune = { pruneStack(it) },
+        onUnstack = { unstackStack(it) },
     )
     private val refreshAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     private var loading = false
@@ -869,6 +870,19 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
         if (!confirmed) return
         runGh(GhStackBundle.message("progress.prune")) {
             ghstack.pruneLocalStack(stack)
+        }
+    }
+
+    private fun unstackStack(stack: TrackedStack) {
+        val confirmed = Messages.showYesNoDialog(
+            project,
+            GhStackBundle.message("dialog.unstack.confirm", stack.displayLabel()),
+            GhStackBundle.message("dialog.unstack.title"),
+            Messages.getWarningIcon(),
+        ) == Messages.YES
+        if (!confirmed) return
+        runGh(GhStackBundle.message("progress.unstack")) {
+            ghstack.unstackTrackedStack(stack)
         }
     }
 
