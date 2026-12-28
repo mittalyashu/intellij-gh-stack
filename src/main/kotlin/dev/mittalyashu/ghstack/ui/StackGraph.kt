@@ -104,6 +104,10 @@ internal class StackRowRenderer : ColoredListCellRenderer<StackRow>() {
                     SimpleTextAttributes.REGULAR_ATTRIBUTES
                 }
                 append(layer.name, style)
+                if (value.deleted) append(
+                    "  ${GhStackBundle.message("branch.deleted")}",
+                    SimpleTextAttributes.ERROR_ATTRIBUTES,
+                )
                 layer.pr?.let { append("  #${it.number}", SimpleTextAttributes.GRAYED_ATTRIBUTES) }
                 if (layer.isCurrent) append(
                     "  ${GhStackBundle.message("branch.current")}",

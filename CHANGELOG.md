@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rename a layer's branch from its context menu, showing the `git` and `gh stack` commands before running them; the stack is unstacked and re-initialized locally, uncommitted changes are stashed and restored like a rebase, and the option is disabled for layers that already have a pull request
 - Cancel a running stack rebase from the **Cancel rebase** toolbar action or the progress popup, restoring the branches the cancelled command already changed and reapplying a stash that was made for it
 - Show a layer's commits from its context menu: **Show commits** opens the Git Log in a new tab filtered to that layer's branch, leaving the existing Log tab's filters untouched
+- Show a **Branch deleted** badge on layers in the **Current stack** whose local branch no longer exists, so a deleted branch is visible without checking out the stack
 
 ### Changed
 

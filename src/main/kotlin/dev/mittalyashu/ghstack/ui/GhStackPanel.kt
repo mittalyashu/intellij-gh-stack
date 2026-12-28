@@ -368,7 +368,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
 
             is StackLoadResult.Loaded -> {
                 view = result.view
-                stackRows(view).forEach(listModel::addElement)
+                stackRows(view, localBranches).forEach(listModel::addElement)
                 status.text = stackSummary(view)
                 list.emptyText.text = ""
             }
