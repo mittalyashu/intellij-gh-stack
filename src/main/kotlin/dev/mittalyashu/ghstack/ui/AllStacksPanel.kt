@@ -39,10 +39,12 @@ import javax.swing.event.PopupMenuListener
  * The "All stacks" column of the Stack panel: every stack tracked in the selected repository, with the checked-out
  * stack highlighted. Double-click, Enter, or the header action switches to the selected stack; the checkout is
  * delegated to [onSwitch] because the panel owns the progress task and error reporting.
+ * The popup's unstack action is delegated to [onUnstack] the same way.
  */
 internal class AllStacksPanel(
     private val onSwitch: (TrackedStack) -> Unit,
     private val onPrune: (TrackedStack) -> Unit,
+    private val onUnstack: (TrackedStack) -> Unit,
 ) : JPanel(BorderLayout()) {
     private val model = DefaultListModel<TrackedStack>()
     private val list = JBList(model).apply {
@@ -86,6 +88,20 @@ internal class AllStacksPanel(
         }
     }
 
+    private val unstackAction = object : TooltipAction(
+        GhStackBundle.message("panel.unstack.stack"),
+        GhStackBundle.message("panel.unstack.stack.description"),
+        GhStackBundle.message("panel.unstack.stack.command"),
+        AllIcons.General.Remove,
+    ) {
+        override fun actionPerformed(e: AnActionEvent) = unstackSelected()
+
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabled = !busy && selectedUnstackableStack() != null
+        }
+    }
+
     init {
         add(JPanel(BorderLayout()).apply {
             add(JBLabel(GhStackBundle.message("panel.all.stacks.title")).apply {
@@ -112,8 +128,12 @@ internal class AllStacksPanel(
                 list.selectedIndex = index
                 val group = DefaultActionGroup()
                 group.add(switchAction)
-                // Pruning only makes sense for a stack with no local branch left, so keep the item out of the menu
-                // entirely for every other stack.
+                // Unstacking applies to any stack that still has a local branch; a dangling stack has nothing
+                // left to resolve it from, so it keeps only the prune action below.
+                if (selectedUnstackableStack() != null) {
+                    group.addSeparator()
+                    group.add(unstackAction)
+                }
                 if (selectedDanglingStack() != null) {
                     group.addSeparator()
                     group.add(pruneAction)
@@ -193,6 +213,14 @@ internal class AllStacksPanel(
 
     private fun selectedDanglingStack(): TrackedStack? =
         list.selectedValue?.takeIf { it.isDangling(localBranches) }
+
+    private fun selectedUnstackableStack(): TrackedStack? =
+        list.selectedValue?.takeIf { it.branches.isNotEmpty() && !it.isDangling(localBranches) }
+
+    private fun unstackSelected() {
+        if (busy) return
+        selectedUnstackableStack()?.let(onUnstack)
+    }
 
     private inner class TrackedStackRenderer : ColoredListCellRenderer<TrackedStack>() {
         override fun customizeCellRenderer(
