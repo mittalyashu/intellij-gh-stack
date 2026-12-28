@@ -55,6 +55,7 @@ private const val TEXT_GAP = 6
 private val laneColor = JBColor.namedColor("Component.borderColor", JBColor(0xC7C7C7, 0x5C5C5C))
 private val currentColor = JBColor.namedColor("Link.activeForeground", JBColor.BLUE)
 private val errorColor = JBColor.namedColor("Label.errorForeground", JBColor.RED)
+private val deletedBadgeBackground = JBColor(Color(229, 57, 53, 36), Color(229, 57, 53, 80))
 
 /**
  * The list renderer for the current stack: a commit-graph gutter with a node per branch followed by the branch name
@@ -104,10 +105,13 @@ internal class StackRowRenderer : ColoredListCellRenderer<StackRow>() {
                     SimpleTextAttributes.REGULAR_ATTRIBUTES
                 }
                 append(layer.name, style)
-                if (value.deleted) append(
-                    "  ${GhStackBundle.message("branch.deleted")}",
-                    SimpleTextAttributes.ERROR_ATTRIBUTES,
-                )
+                if (value.deleted) {
+                    append("  ", SimpleTextAttributes.REGULAR_ATTRIBUTES)
+                    append(
+                        " ${GhStackBundle.message("branch.deleted")} ",
+                        SimpleTextAttributes(deletedBadgeBackground, errorColor, null, SimpleTextAttributes.STYLE_SMALLER),
+                    )
+                }
                 layer.pr?.let { append("  #${it.number}", SimpleTextAttributes.GRAYED_ATTRIBUTES) }
                 if (layer.isCurrent) append(
                     "  ${GhStackBundle.message("branch.current")}",
@@ -135,6 +139,45 @@ internal class StackRowRenderer : ColoredListCellRenderer<StackRow>() {
         super.paintComponent(g)
         val row = graphRow ?: return
         paintStackGraph(g, height, row, graphHighlight, graphBackground)
+    }
+
+    // Only the deleted badge uses a fragment background; draw it as a pill sized to the text rather than the
+    // platform's full-height rectangle.
+    protected override fun doPaintFragmentBackground(
+        g: Graphics2D,
+        index: Int,
+        bgColor: Color,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+    ) {
+        val pillHeight = g.getFontMetrics(g.font).height + JBUIScale.scale(4)
+        val pillY = y + (height - pillHeight) / 2
+        // Grow the pill past the fragment's text bounds on both sides so the text keeps horizontal padding
+        // inside the pill instead of sitting against its edges; the text stays centred as a result.
+        val horizontalPadding = JBUIScale.scale(4)
+        val pillX = x - horizontalPadding
+        val pillWidth = width + horizontalPadding * 2
+        val oldStroke = g.stroke
+        val oldHint = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING)
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.color = bgColor
+        g.fillRoundRect(pillX, pillY, pillWidth, pillHeight, pillHeight, pillHeight)
+        // 1px outline in the theme error color, inset so the stroke stays inside the fill.
+        val inset = JBUIScale.scale(1)
+        g.color = errorColor
+        g.stroke = BasicStroke(JBUIScale.scale(1f))
+        g.drawRoundRect(
+            pillX + inset,
+            pillY + inset,
+            pillWidth - inset * 2,
+            pillHeight - inset * 2,
+            pillHeight - inset * 2,
+            pillHeight - inset * 2,
+        )
+        g.stroke = oldStroke
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldHint)
     }
 }
 
