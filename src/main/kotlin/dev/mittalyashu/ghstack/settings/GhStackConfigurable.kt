@@ -7,6 +7,7 @@ import com.intellij.openapi.ui.DialogPanel
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.dsl.builder.bindItem
+import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
 import com.github.mittalyashu.ghstack.GhStackBundle
@@ -59,6 +60,18 @@ class GhStackConfigurable : BoundConfigurable(GhStackBundle.message("settings.ti
             }
             row {
                 comment(GhStackBundle.message("settings.console.comment"))
+            }
+            group(GhStackBundle.message("settings.feature.flags.title"), false) {
+                row {
+                    checkBox(GhStackBundle.message("settings.drop.branch.label"))
+                        .bindSelected(
+                            { settings.dropBranchEnabled },
+                            { settings.dropBranchEnabled = it },
+                        )
+                }
+                row {
+                    comment(GhStackBundle.message("settings.drop.branch.comment"))
+                }
             }
             row(GhStackBundle.message("settings.versions.label")) {
                 versionText = text(GhStackBundle.message("settings.versions.loading")).component

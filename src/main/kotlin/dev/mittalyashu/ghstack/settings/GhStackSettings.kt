@@ -18,6 +18,7 @@ class GhStackSettings : PersistentStateComponent<GhStackSettings.State> {
         var stashMode: StashMode = StashMode.ASK
         var ghExecutablePath: String = ""
         var consoleVerbosity: ConsoleVerbosity = ConsoleVerbosity.COMMANDS
+        var dropBranchEnabled: Boolean = false
     }
 
     private var state = State()
@@ -38,6 +39,12 @@ class GhStackSettings : PersistentStateComponent<GhStackSettings.State> {
         get() = state.consoleVerbosity
         set(value) {
             state.consoleVerbosity = value
+        }
+
+    var dropBranchEnabled: Boolean
+        get() = state.dropBranchEnabled
+        set(value) {
+            state.dropBranchEnabled = value
         }
 
     override fun getState(): State = state
