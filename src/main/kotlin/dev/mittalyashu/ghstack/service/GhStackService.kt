@@ -360,6 +360,52 @@ class GhStackService(private val project: Project) {
         }
     }
 
+    /**
+     * Removes [branch] from local tracking: unstacks the stack, then re-initializes it with the remaining
+     * branches in the same order. `gh stack modify` is TUI-only, so the supported restructure is unstack then
+     * init. GitHub is not touched: the branch and its pull request stay as they are, and the next push or sync
+     * links the stack again. A single-branch stack is only unstacked. Must not run on the EDT.
+     */
+    fun dropLayerBranch(branch: String, trunk: String, branches: List<String>): GhResult {
+        val repository = selectedRepository()
+            ?: return failure(GhStackBundle.message("prune.error.no.repository"))
+        validateDrop(repository, branch, branches)?.let { return it }
+        return performDrop(repository, branch, trunk, branches)
+    }
+
+    /**
+     * Removes [branch] from local tracking with local changes stashed first and restored on success, like a
+     * rename. `gh stack init` checks out branches, so a dirty working tree can make the restructure fail partway.
+     * Must not run on the EDT.
+     */
+    fun dropLayerBranchWithStash(branch: String, trunk: String, branches: List<String>): RebaseOutcome {
+        val repository = selectedRepository()
+            ?: return RebaseOutcome(failure(GhStackBundle.message("prune.error.no.repository")))
+        validateDrop(repository, branch, branches)?.let { return RebaseOutcome(it) }
+        return withStash(
+            repository,
+            GhStackBundle.message("stash.name.drop"),
+            GhStackBundle.message("stash.kept.hint.drop"),
+        ) {
+            performDrop(repository, branch, trunk, branches)
+        }
+    }
+
+    /** Returns a failure when the drop cannot start, or null when the layer is in the stack and every branch exists. */
+    private fun validateDrop(repository: GitRepository, branch: String, branches: List<String>): GhResult? {
+        if (branch !in branches) {
+            return failure(GhStackBundle.message("drop.error.not.in.stack", branch))
+        }
+        val localBranches = git.localBranchNames(repository)
+        // `gh stack init` creates missing branches, which would silently recreate a layer at HEAD if the view is
+        // stale, so every branch in the stack must still exist locally.
+        val missing = branches.firstOrNull { it !in localBranches }
+        if (missing != null) {
+            return failure(GhStackBundle.message("drop.error.missing", missing))
+        }
+        return null
+    }
+
     /** Returns a failure when the rename cannot start, or null when every branch is present and the name is free. */
     private fun validateRename(
         repository: GitRepository,
@@ -397,7 +443,7 @@ class GhStackService(private val project: Project) {
         val originalBranch = git.currentBranchName(repository)
         var renamed = false
         try {
-            val unstack = unstackForRename(repository, oldName)
+            val unstack = unstackStackContaining(repository, oldName)
             if (!unstack.succeeded) return unstack
 
             val gitError = git.renameBranch(repository, oldName, newName)
@@ -426,9 +472,9 @@ class GhStackService(private val project: Project) {
     /**
      * Removes the stack that contains [branch] from local tracking. A numbered stack is unstacked by number; an
      * unnumbered stack is resolved from the checked-out branch, so a layer of it is checked out when the current
-     * branch is the (possibly shared) trunk.
+     * branch is the (possibly shared) trunk. Used by both the rename and the drop flows.
      */
-    private fun unstackForRename(repository: GitRepository, branch: String): GhResult {
+    private fun unstackStackContaining(repository: GitRepository, branch: String): GhResult {
         val stack = loadTrackedStacks().getOrNull()?.stacks?.firstOrNull { branch in it.branches }
         val current = git.currentBranchName(repository)
         // The panel only shows the stack that contains the checked-out branch, so a layer of it selects the stack
@@ -460,6 +506,56 @@ class GhStackService(private val project: Project) {
         renamed: Boolean,
     ) {
         val target = branchToRestore(originalBranch, oldName, newName, renamed) ?: return
+        if (git.currentBranchName(repository) == target) return
+        git.checkoutBranch(repository, target)
+    }
+
+    /**
+     * Unstacks and re-initializes the stack without [branch]. A failed re-init adopts the original branches again,
+     * so the stack is never silently dropped from local tracking. Validation must have passed already.
+     */
+    private fun performDrop(
+        repository: GitRepository,
+        branch: String,
+        trunk: String,
+        branches: List<String>,
+    ): GhResult {
+        val remaining = branches.filterNot { it == branch }
+        val originalBranch = git.currentBranchName(repository)
+        var reinitialized = false
+        try {
+            val unstack = unstackStackContaining(repository, branch)
+            if (!unstack.succeeded) return unstack
+            if (remaining.isEmpty()) {
+                // A single-branch stack is done once unstacked; its branch stays local and on GitHub.
+                return unstack
+            }
+            reinitialized = true
+            val init = requireCli().init(remaining, trunk)
+            if (init.succeeded) return init
+            val recovery = requireCli().init(branches, trunk)
+            if (recovery.succeeded) return init
+            return failure(
+                "${init.errorText()}\n\n" +
+                    GhStackBundle.message("drop.error.init", trunk, branches.joinToString(" ")) +
+                    "\n\n${recovery.errorText()}",
+            )
+        } finally {
+            restoreBranchAfterDrop(repository, originalBranch, branch, reinitialized)
+        }
+    }
+
+    /**
+     * Switches back to the branch the drop started on, unless it was the dropped one. `gh stack init` checks out
+     * the top branch, so without this dropping a lower layer would move the user to the new top branch.
+     */
+    private fun restoreBranchAfterDrop(
+        repository: GitRepository,
+        originalBranch: String?,
+        branch: String,
+        reinitialized: Boolean,
+    ) {
+        val target = branchToRestoreAfterDrop(originalBranch, branch, reinitialized) ?: return
         if (git.currentBranchName(repository) == target) return
         git.checkoutBranch(repository, target)
     }
