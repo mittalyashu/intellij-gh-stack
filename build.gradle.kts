@@ -1,5 +1,5 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.1.20"
+    kotlin("jvm")
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
@@ -25,6 +25,7 @@ dependencies {
         bundledPlugin("Git4Idea")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
     }
+    testImplementation(kotlin("test"))
 }
 
 intellijPlatform {
