@@ -486,7 +486,11 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
             override fun actionPerformed(e: AnActionEvent) = dropSelectedBranch()
             override fun getActionUpdateThread() = ActionUpdateThread.EDT
             override fun update(e: AnActionEvent) {
-                e.presentation.isEnabled = layer != null
+                e.presentation.isVisible = isDropBranchVisible(
+                    GhStackSettings.getInstance().dropBranchEnabled,
+                    selectedLayer(),
+                )
+                e.presentation.isEnabled = selectedLayer() != null
             }
         })
         return group
@@ -654,6 +658,8 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
     }
 
     private fun dropSelectedBranch() {
+        // A popup already open when the flag is turned off must not act on a stale menu.
+        if (!GhStackSettings.getInstance().dropBranchEnabled) return
         val layer = selectedLayer() ?: return
         val view = currentView ?: return
         val branches = view.branches.map { it.name }
