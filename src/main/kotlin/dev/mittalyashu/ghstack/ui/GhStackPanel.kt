@@ -477,6 +477,18 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
                 e.presentation.isEnabled = layer != null && layer.pr == null
             }
         })
+        group.add(object : TooltipAction(
+            GhStackBundle.message("panel.drop.branch"),
+            dropBranchDescription(layer),
+            dropBranchCommands(layer, currentView),
+            icon = AllIcons.Actions.GC,
+        ) {
+            override fun actionPerformed(e: AnActionEvent) = dropSelectedBranch()
+            override fun getActionUpdateThread() = ActionUpdateThread.EDT
+            override fun update(e: AnActionEvent) {
+                e.presentation.isEnabled = layer != null
+            }
+        })
         return group
     }
 
@@ -637,6 +649,27 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
             when (target) {
                 is CheckoutTarget.Branch -> ghstack.checkout(target.name)
                 CheckoutTarget.Trunk -> ghstack.checkoutTrunk()
+            }
+        }
+    }
+
+    private fun dropSelectedBranch() {
+        val layer = selectedLayer() ?: return
+        val view = currentView ?: return
+        val branches = view.branches.map { it.name }
+        val confirmed = Messages.showYesNoDialog(
+            project,
+            GhStackBundle.message("dialog.drop.branch.confirm", layer.name),
+            GhStackBundle.message("dialog.drop.branch.title"),
+            Messages.getWarningIcon(),
+        ) == Messages.YES
+        if (!confirmed) return
+        runTask(GhStackBundle.message("progress.drop")) {
+            val stash = stashBefore(StashPrompt.DROP) ?: return@runTask null
+            if (stash) {
+                ghstack.dropLayerBranchWithStash(layer.name, view.trunk, branches)
+            } else {
+                RebaseOutcome(ghstack.dropLayerBranch(layer.name, view.trunk, branches))
             }
         }
     }
@@ -999,6 +1032,7 @@ class GhStackPanel(private val project: Project) : JPanel(BorderLayout()), com.i
 private enum class StashPrompt(val messageKey: String, val yesKey: String) {
     REBASE("dialog.stash.message", "dialog.stash.yes"),
     RENAME("dialog.stash.rename.message", "dialog.stash.rename.yes"),
+    DROP("dialog.stash.drop.message", "dialog.stash.drop.yes"),
 }
 
 /** An entry in the panel's repository selector: auto (follow the current file) or a concrete repository. */
