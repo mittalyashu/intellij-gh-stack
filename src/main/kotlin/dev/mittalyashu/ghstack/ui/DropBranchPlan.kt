@@ -42,6 +42,9 @@ internal fun dropBranchCommands(layer: StackLayer?, view: StackView?): String? =
             .joinToString("\n")
     }
 
+/** Whether the drop action belongs in the context menu: only when the feature flag is on and a layer (not the trunk row) is selected. */
+internal fun isDropBranchVisible(enabled: Boolean, layer: StackLayer?): Boolean = enabled && layer != null
+
 /** The popup description for the drop action; a null layer means the trunk row was right-clicked. */
 internal fun dropBranchDescription(layer: StackLayer?): String = when {
     layer == null -> GhStackBundle.message("panel.drop.branch.no.layer")

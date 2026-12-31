@@ -4,7 +4,9 @@ import com.github.mittalyashu.ghstack.GhStackBundle
 import com.github.mittalyashu.ghstack.model.StackLayer
 import com.github.mittalyashu.ghstack.model.StackView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DropBranchPlanTest {
@@ -68,6 +70,22 @@ class DropBranchPlanTest {
             GhStackBundle.message("panel.drop.branch.description"),
             dropBranchDescription(StackLayer("auth")),
         )
+    }
+
+    @Test
+    fun dropActionIsHiddenWhileTheFeatureFlagIsOff() {
+        assertFalse(isDropBranchVisible(enabled = false, layer = StackLayer("auth")))
+        assertFalse(isDropBranchVisible(enabled = false, layer = null))
+    }
+
+    @Test
+    fun dropActionIsHiddenOnTheTrunkRowEvenWhenEnabled() {
+        assertFalse(isDropBranchVisible(enabled = true, layer = null))
+    }
+
+    @Test
+    fun dropActionIsVisibleForALayerWhenTheFeatureFlagIsOn() {
+        assertTrue(isDropBranchVisible(enabled = true, layer = StackLayer("auth")))
     }
 
     @Test

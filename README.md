@@ -202,6 +202,7 @@ Under **Settings → Tools → GH Stack**:
 | GitHub CLI (`gh`) path | Leave empty to auto-detect `gh` on `PATH`; set it if the IDE can't find it |
 | Uncommitted changes before rebase or rename | Ask each time / always stash and restore / never stash |
 | Command log | Off / commands and errors / commands and full output, in the **Console** tab |
+| Feature flags → Drop this branch from the stack | Off by default; turn it on to show the **Drop this branch** context-menu action |
 
 The panel also shows the detected `gh` and `gh stack` versions, with a
 *Check again* button.
