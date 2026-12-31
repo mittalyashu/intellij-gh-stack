@@ -1,5 +1,7 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
+
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.1.20"
+    kotlin("jvm")
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
@@ -8,6 +10,9 @@ version = providers.gradleProperty("pluginVersion").get()
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
+    }
 }
 
 repositories {
@@ -25,6 +30,7 @@ dependencies {
         bundledPlugin("Git4Idea")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
     }
+    testImplementation(kotlin("test"))
 }
 
 intellijPlatform {
